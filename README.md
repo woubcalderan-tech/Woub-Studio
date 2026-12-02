@@ -3,7 +3,7 @@
 Woub Studio is an independent digital studio specializing in professional website design, development and custom web applications.
 
 - **Official domain** — `woubstudio.com`
-- **Slogan** — Crafted with Excellence.
+- **Slogan** — Crafted for Excellence.
 - **Language** — English
 - **Version** — v0.3.0 local release
 - **Milestone** — W2 complete and approved, including the official branding and final desktop and mobile Digital Creation hero
@@ -60,7 +60,7 @@ The icons center the new WS symbol on a #050505 square. The ICO embeds 16, 32 an
 
 The header displays the horizontal logo at 306 CSS px above 1024 px, 218 px from 701 to 1024 px, and 204 px from 360 to 700 px. Below 360 px it uses the standalone 78 px symbol. Footer widths are 205, 175 or 158 px. The horizontal WebPs share a 16:3 ratio, and the symbol WebPs share a 16:7 ratio. The header logo loads eagerly.
 
-The official slogan remains in the page title, accessible branding and hero metadata. This local preview uses no web manifest, application icons, social-sharing image or structured-data logo.
+The official slogan appears in the page title, accessible branding, hero metadata and footer. This local preview uses no web manifest, application icons, social-sharing image or structured-data logo.
 
 ## Digital Experience hero
 
