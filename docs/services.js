@@ -66,6 +66,11 @@
   let motionPreference;
   let blocked = false;
   let player;
+  let pendingSelection = 0;
+
+  function updateOrientation() {
+    selectors.setAttribute('aria-orientation', desktop.matches ? 'vertical' : 'horizontal');
+  }
 
   function motionEnabled() {
     return motionPreference ?? !motion.matches;
@@ -102,12 +107,13 @@
     updateControl();
   }
 
-  function loadPoster() {
-    const { poster } = controls[active];
-    if (poster.hasAttribute('src')) return;
-    const service = services[active];
+  function loadPoster(index = active) {
+    const { poster } = controls[index];
+    if (poster.hasAttribute('src')) return poster;
+    const service = services[index];
     poster.addEventListener('error', () => { poster.src = service.illustration; }, { once: true });
     poster.src = service.poster;
+    return poster;
   }
 
   function createPlayer() {
@@ -151,10 +157,10 @@
 
   function syncPlayback() {
     if (active < 0) return;
+    loadPoster();
     if (!desktop.matches) {
       removeVideo();
     } else {
-      loadPoster();
       if (!motionEnabled()) {
         removeVideo();
       } else if (!panelInView || document.hidden || blocked) {
@@ -168,10 +174,12 @@
 
   const mediaObserver = new IntersectionObserver(([entry]) => {
     panelInView = entry.isIntersecting && entry.intersectionRatio > 0;
+    if (panelInView && !desktop.matches) controls.forEach((_, i) => loadPoster(i));
     syncPlayback();
   });
   desktop.addEventListener('change', () => {
-    if (!desktop.matches) panelInView = false;
+    pendingSelection++;
+    updateOrientation();
     syncPlayback();
   });
   motion.addEventListener('change', () => {
@@ -201,7 +209,21 @@
       }
       syncPlayback();
     }
-    if (moveFocus) controls[index].tab.focus();
+    if (moveFocus) controls[index].tab.focus({ preventScroll: !desktop.matches });
+  }
+
+  function requestSelection(index, moveFocus = false) {
+    const request = ++pendingSelection;
+    if (desktop.matches || index === active) {
+      select(index, moveFocus);
+      return;
+    }
+    // Keep the outgoing panel visible until the next static artwork is ready.
+    const poster = loadPoster(index);
+    const show = () => {
+      if (request === pendingSelection) select(index, moveFocus);
+    };
+    poster.decode().then(show, show);
   }
 
   motionControl.addEventListener('click', () => {
@@ -211,7 +233,7 @@
   });
 
   controls.forEach(({ tab }, index) => {
-    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('click', () => requestSelection(index));
     tab.addEventListener('keydown', event => {
       const last = controls.length - 1;
       const destinations = {
@@ -220,10 +242,16 @@
         Home: 0,
         End: last,
       };
+      if (!desktop.matches) {
+        destinations.ArrowLeft = index % 2 ? index - 1 : index;
+        destinations.ArrowRight = index % 2 ? index : index + 1;
+        destinations.ArrowUp = index < 2 ? index : index - 2;
+        destinations.ArrowDown = index < 2 ? index + 2 : index;
+      }
       const next = destinations[event.key];
       if (typeof next !== 'number') return;
       event.preventDefault();
-      select(next, true);
+      requestSelection(next, true);
     });
   });
 
@@ -232,6 +260,7 @@
     if (inquiry && contact) contact.dataset.service = inquiry.dataset.serviceInquiry;
   });
 
+  updateOrientation();
   select(0);
   explorer.hidden = false;
   section.classList.add('services-enhanced');

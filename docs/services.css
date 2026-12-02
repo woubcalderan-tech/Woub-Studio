@@ -1,4 +1,4 @@
-/* Mobile keeps the native Services accordion. */
+/* The native accordion supplies the content and remains the no-JavaScript fallback. */
 #services :is(.services-explorer, .services-motion-toggle) { display: none; }
 #services .service-features { margin: 0; padding: 0; list-style: none; }
 #services .service-features li { display: flex; align-items: baseline; gap: .8em; }
@@ -30,6 +30,23 @@
   text-underline-offset: .55em;
 }
 #services .service-secondary:hover { text-decoration-color: var(--studio-gold); }
+
+#services .services-tab[aria-selected="true"] {
+  border-color: #c9994a;
+  background: radial-gradient(ellipse at 39% 0%, #2c1d0a 0%, transparent 50%),
+    radial-gradient(ellipse at 64% 100%, #231906, #070604 65%);
+}
+#services .services-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 40% 0%, #ffe2a1bf, transparent 32%) top / 100% 2px no-repeat,
+    radial-gradient(ellipse at 66% 100%, #ffe2a199, transparent 32%) bottom / 100% 2px no-repeat;
+  pointer-events: none;
+}
+#services .services-panel[aria-hidden="true"] { visibility: hidden; }
 
 @media (min-width: 1024px) {
   #services.services-enhanced {
@@ -141,19 +158,6 @@
     border-bottom: 1px solid #343434;
   }
   #services .services-tab:hover { background-color: #100e09; }
-  #services .services-tab[aria-selected="true"] {
-    border-color: #c9994a;
-    background: radial-gradient(ellipse at 39% 0%, #2c1d0a 0%, transparent 50%),
-      radial-gradient(ellipse at 64% 100%, #231906, #070604 65%);
-  }
-  #services .services-tab[aria-selected="true"]::after {
-    inset: -1px;
-    border: 0;
-    border-radius: inherit;
-    background: radial-gradient(ellipse at 40% 0%, #ffe2a1bf, transparent 32%) top / 100% 2px no-repeat,
-      radial-gradient(ellipse at 66% 100%, #ffe2a199, transparent 32%) bottom / 100% 2px no-repeat;
-    pointer-events: none;
-  }
   #services .services-number { color: #d1d1d1; font-size: .54em; letter-spacing: normal; }
   #services .services-arrow {
     opacity: 0;
@@ -179,7 +183,6 @@
     align-items: center;
     padding: clamp(17px, 3.45vh, 42px) clamp(14px, 1.75vw, 36px);
   }
-  #services .services-panel[aria-hidden="true"] { visibility: hidden; }
   #services .services-art {
     display: grid;
     place-items: center;
@@ -235,9 +238,148 @@
 }
 
 @media (width < 1024px) {
-  #services .section-head .eyebrow {
+  #services.services-enhanced {
+    --service-gutter: clamp(12px, 4vw, 28px);
+    position: relative;
+    isolation: isolate;
+    width: min(90%, 760px);
+    padding-block: clamp(29px, 7vw, 64px);
+  }
+  #services.services-enhanced::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto auto;
+    width: min(59%, 480px);
+    height: clamp(75px, 19vw, 135px);
+    background: url("assets/portfolio/particles.webp") center 46% / cover no-repeat;
+    mix-blend-mode: screen;
+    mask-image: radial-gradient(ellipse at 88% 10%, black 5%, transparent 76%);
+    opacity: .65;
+    pointer-events: none;
+  }
+  #services.services-enhanced .section-head {
+    display: grid;
+    gap: 9px;
+    margin-bottom: clamp(14px, 3.8vw, 25px);
+    padding: 0 4px clamp(14px, 4vw, 24px);
+    border-bottom: 1px solid #414141;
+  }
+  #services.services-enhanced .service-list { display: none; }
+  #services.services-enhanced .services-explorer:not([hidden]) {
+    display: grid;
+    gap: clamp(13px, 3.4vw, 24px);
+  }
+  #services .services-selectors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: clamp(8px, 2.2vw, 14px);
+  }
+  #services .services-tab {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 2px;
+    min-height: 64px;
+    padding: 9px clamp(10px, 3vw, 21px);
+    border: 1px solid #343434;
+    border-radius: 9px;
+    background-color: #0a0a0a;
+    color: var(--fg);
+    text-align: left;
+    font-size: clamp(15px, 3.55vw, 21px);
+    font-weight: 600;
+    line-height: 1.16;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  #services .services-number { color: var(--studio-gold); font-size: .84em; }
+  #services .services-arrow { display: none; }
+  #services .services-panels {
+    display: grid;
+    border: 1px solid #343434;
+    border-radius: 11px;
+    background: #070707;
+    isolation: isolate;
+  }
+  #services .services-panel {
+    grid-area: 1 / 1;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+  #services .services-art {
+    position: relative;
+    aspect-ratio: 1.68;
+    overflow: clip;
+  }
+  #services .services-media img {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 108%;
+    height: auto;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: lighten;
+  }
+  #services .services-info,
+  #services .services-info .service-content { display: flex; flex: 1; flex-direction: column; }
+  #services .services-info { padding: 0 var(--service-gutter) var(--service-gutter); }
+  #services .services-info::before {
+    content: "";
+    width: 24px;
+    height: 2px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+    background: var(--studio-gold);
+  }
+  #services .services-info h3 {
+    margin-bottom: .42em;
+    font-size: clamp(24px, 5.5vw, 34px);
+    letter-spacing: -.04em;
+    line-height: 1.08;
+  }
+  #services .services-info p { font-size: 16px; line-height: 1.4; }
+  #services .services-info .service-features {
+    display: grid;
+    gap: .24em;
+    margin-top: 12px;
+    color: var(--fg);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  #services .services-info .service-actions {
+    margin-top: auto;
+    padding-top: 16px;
+    gap: 8px clamp(12px, 3.1vw, 24px);
+    font-size: 14px;
+  }
+  #services .services-info .service-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  #services .section-head .eyebrow,
+  #services .services-info p {
     color: var(--studio-gold);
     text-shadow: var(--champagne-text-shadow);
+  }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    #services .services-info p {
+      background-image: var(--champagne-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+  @media (forced-colors: active) {
+    #services .services-info p {
+      background-image: none;
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
+      text-shadow: none;
+    }
   }
 }
 
