@@ -181,3 +181,7 @@ The following routes are planned for a future milestone. The current site uses s
 | Work | `/work` | Real-world Projects, Website Concepts, and Services |
 | About | `/about` | Our Process and Behind the Studio |
 | Contact | `/contact` | Contact information, Start a project, and the inquiry form with attachments |
+
+## W7 Footer
+
+The footer follows the approved W7 mockup using the current optimized horizontal logo and the existing portfolio particle artwork. The navigation uses the current page anchors and stacks below 701 CSS px. The active social destination is the verified GitHub account. LinkedIn and email are displayed without links while their destinations remain unconfirmed.
