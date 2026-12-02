@@ -410,3 +410,55 @@
   #services .services-media :is(img, video) { transition: none; }
 }
 
+@media (width < 1024px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #services .services-tab { isolation: isolate; }
+  #services .services-tab::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 48% 100%, #c9994a26, transparent 74%);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+    pointer-events: none;
+  }
+  #services .services-tab:active { border-color: #c9994a; }
+  #services .services-tab:active::before { opacity: .7; }
+  #services .services-tab[aria-selected="true"]::before {
+    animation: service-card-breathe 7s ease-in-out infinite;
+  }
+  #services .services-tab[aria-selected="true"]::after {
+    background:
+      radial-gradient(ellipse at 50% 0%, #ffe2a1bf, transparent 70%) -85% top / 46% 2px no-repeat,
+      radial-gradient(ellipse at 100% 50%, #ffe2a199, transparent 72%) right -85% / 2px 46% no-repeat,
+      radial-gradient(ellipse at 50% 100%, #ffe2a1bf, transparent 70%) 185% bottom / 46% 2px no-repeat,
+      radial-gradient(ellipse at 0% 50%, #ffe2a199, transparent 72%) left 185% / 2px 46% no-repeat;
+    animation: service-card-light 9s linear infinite;
+  }
+  #services .services-selectors:not([data-in-view]) .services-tab[aria-selected="true"]::before,
+  #services .services-selectors:not([data-in-view]) .services-tab[aria-selected="true"]::after {
+    animation-play-state: paused;
+  }
+}
+
+@media (width < 1024px) {
+  #services .services-panel[data-leaving-art] .services-art {
+    z-index: 1;
+    visibility: visible;
+    pointer-events: none;
+  }
+}
+
+@keyframes service-card-breathe {
+  0%, 100% { opacity: .2; }
+  50% { opacity: .62; }
+}
+
+@keyframes service-card-light {
+  0% { background-position: -85% top, right -85%, 185% bottom, left 185%; }
+  43% { background-position: 103% top, right -45%, -3% bottom, left 145%; }
+  58% { background-position: 185% top, right 22%, -85% bottom, left 78%; }
+  100% { background-position: 185% top, right 185%, -85% bottom, left -85%; }
+}
+

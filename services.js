@@ -52,13 +52,15 @@
     panel.innerHTML = '<div class="services-art"><div class="services-media">' +
       '<img alt="" width="640" height="480">' +
       '</div></div><div class="services-info"><h3></h3></div>';
-    const media = panel.querySelector('.services-media');
+    const art = panel.querySelector('.services-art');
+    const media = art.querySelector('.services-media');
+    const info = panel.querySelector('.services-info');
     const poster = media.querySelector('img');
-    panel.querySelector('h3').textContent = title;
-    panel.querySelector('.services-info').append(content.cloneNode(true));
+    info.querySelector('h3').textContent = title;
+    info.append(content.cloneNode(true));
     panels.append(panel);
 
-    return { tab, panel, media, poster };
+    return { tab, panel, art, info, media, poster };
   });
 
   let active = -1;
@@ -67,6 +69,7 @@
   let blocked = false;
   let player;
   let pendingSelection = 0;
+  let mobileTransition;
 
   function updateOrientation() {
     selectors.setAttribute('aria-orientation', desktop.matches ? 'vertical' : 'horizontal');
@@ -177,20 +180,54 @@
     if (panelInView && !desktop.matches) controls.forEach((_, i) => loadPoster(i));
     syncPlayback();
   });
+  const selectorObserver = new IntersectionObserver(([entry]) => {
+    selectors.toggleAttribute('data-in-view', entry.isIntersecting);
+  });
+  function observeMobileCards() {
+    if (desktop.matches) selectorObserver.disconnect();
+    else selectorObserver.observe(selectors);
+  }
   desktop.addEventListener('change', () => {
     pendingSelection++;
+    clearMobileTransition();
     updateOrientation();
+    observeMobileCards();
     syncPlayback();
   });
   motion.addEventListener('change', () => {
+    if (motion.matches) clearMobileTransition();
     if (motion.matches && motionPreference === true) motionPreference = undefined;
     syncPlayback();
   });
   document.addEventListener('visibilitychange', syncPlayback);
 
+  function clearMobileTransition() {
+    if (!mobileTransition) return;
+    const { outgoing, animations } = mobileTransition;
+    mobileTransition = undefined;
+    delete outgoing.panel.dataset.leavingArt;
+    animations.forEach(animation => animation.cancel());
+  }
+
+  function animateMobileSelection(outgoing, incoming) {
+    outgoing.panel.dataset.leavingArt = '';
+    const timing = { duration: 280, easing: 'ease-out', fill: 'both' };
+    const animations = [
+      outgoing.art.animate({ opacity: [1, 0] }, timing),
+      incoming.art.animate({ opacity: [0, 1] }, timing),
+      incoming.info.animate({ opacity: [.3, 1], transform: ['translateY(6px)', 'none'] }, timing)
+    ];
+    const transition = { outgoing, animations };
+    mobileTransition = transition;
+    animations[0].addEventListener('finish', () => {
+      if (mobileTransition === transition) clearMobileTransition();
+    }, { once: true });
+  }
+
   function select(index, moveFocus = false) {
     if (active !== index) {
       const previous = active;
+      clearMobileTransition();
       removeVideo();
       active = index;
       blocked = false;
@@ -203,9 +240,13 @@
         panel.getAnimations().forEach(animation => animation.cancel());
       });
       if (previous !== -1 && !motion.matches) {
-        controls[index].panel.animate([{ opacity: .45 }, { opacity: 1 }], {
-          duration: 190, easing: 'ease-out',
-        });
+        if (desktop.matches) {
+          controls[index].panel.animate([{ opacity: .45 }, { opacity: 1 }], {
+            duration: 190, easing: 'ease-out',
+          });
+        } else {
+          animateMobileSelection(controls[previous], controls[index]);
+        }
       }
       syncPlayback();
     }
@@ -265,5 +306,6 @@
   explorer.hidden = false;
   section.classList.add('services-enhanced');
   mediaObserver.observe(panels);
+  observeMobileCards();
 })();
 
