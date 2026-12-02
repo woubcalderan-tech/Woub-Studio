@@ -234,15 +234,20 @@
   #services .services-panel { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
 }
 
+@media (width < 1024px) {
+  #services .section-head .eyebrow {
+    color: var(--studio-gold);
+    text-shadow: var(--champagne-text-shadow);
+  }
+}
+
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  @media (min-width: 1024px) {
-    #services .section-head .eyebrow {
-      background-image: var(--champagne-gradient);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      -webkit-text-fill-color: transparent;
-    }
+  #services .section-head .eyebrow {
+    background-image: var(--champagne-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 }
 
@@ -251,6 +256,7 @@
     background-image: none;
     color: CanvasText;
     -webkit-text-fill-color: CanvasText;
+    text-shadow: none;
   }
   #services .services-tab[aria-selected="true"] { border-color: Highlight; }
   #services .service-primary, .button-metallic { border: 1px solid ButtonText; }
