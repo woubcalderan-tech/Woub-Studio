@@ -107,7 +107,7 @@ The contact integration, production metadata and legal pages, and a release acce
 
 ## W4.1 Desktop Interactive Services Explorer
 
-The desktop explorer starts at 1024 CSS px and fills approximately one viewport. It grows when the available height is too short for the content. Below 1024 px, a 2×2 selection grid controls a stacked showcase with the same service content and the approved WebP posters. The native accordion remains the no-JavaScript fallback.
+The desktop explorer starts at 1024 CSS px and fills approximately one viewport. It grows when the available height is too short for the content. Below 1024 px, a 2×2 selection grid controls a stacked showcase with the same service content and original animations. The native accordion remains the no-JavaScript fallback.
 
 1. Website Design & Development, including hospitality and booking experiences.
 2. Custom Web Applications.
@@ -131,9 +131,9 @@ The desktop explorer now uses the supplied V1 Digital Flow clips. Every clip is 
 
 The service records in `index.html` reference the video and poster under `assets/services/`. The four SVGs remain as emergency fallbacks if a poster fails. The 4:3 media fits inside the approved illustration area without cropping. A poster covers startup and fades out when playback begins.
 
-Only the selected desktop animation gets a video element and media request. Switching services releases the previous video. Playback pauses when the panel leaves the viewport or the tab becomes hidden. The Services heading has one motion control for the section. Pausing replaces the active video with its poster and keeps motion disabled across service selections for the current page session. Reduced motion shows posters and leaves video unloaded until the visitor chooses Play service motion. Below 1024 px, the showcase uses static artwork and requests no service videos.
+Only the selected animation gets a video element and media request. Switching services releases the previous video. Playback pauses when the desktop panel or the mobile artwork leaves the viewport, or when the tab becomes hidden. The Services heading has one motion control for the section. Pausing replaces the active video with its poster and keeps motion disabled across service selections for the current page session. Reduced motion shows posters and leaves video unloaded until the visitor chooses Play service motion.
 
-Chrome and Firefox decoded all four clips. Windows WebKit displayed the WebP posters for all four when native playback could not start. An MP4 compatibility encode would be useful after visual approval. The four source videos total 20,834,603 bytes and are requested individually on demand.
+Chrome decoded and looped all four original clips in mobile viewport tests at 390 and 430 CSS px. Windows WebKit displayed the WebP posters when native playback produced no decoded frames. Physical Safari playback remains unverified. The four source videos total 20,834,603 bytes and are requested individually on demand.
 
 ## W4.5.1 Behind the Studio
 

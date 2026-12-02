@@ -65,6 +65,7 @@
 
   let active = -1;
   let panelInView = false;
+  let playbackTarget;
   let motionPreference;
   let blocked = false;
   let player;
@@ -161,25 +162,31 @@
   function syncPlayback() {
     if (active < 0) return;
     loadPoster();
-    if (!desktop.matches) {
+    if (!motionEnabled()) {
       removeVideo();
+    } else if (!panelInView || document.hidden || blocked) {
+      if (player) pause(player);
     } else {
-      if (!motionEnabled()) {
-        removeVideo();
-      } else if (!panelInView || document.hidden || blocked) {
-        if (player) pause(player);
-      } else {
-        startPlayback(player ?? createPlayer());
-      }
+      startPlayback(player ?? createPlayer());
     }
     updateControl();
   }
 
   const mediaObserver = new IntersectionObserver(([entry]) => {
+    if (entry.target !== playbackTarget) return;
     panelInView = entry.isIntersecting && entry.intersectionRatio > 0;
     if (panelInView && !desktop.matches) controls.forEach((_, i) => loadPoster(i));
     syncPlayback();
   });
+  function observePlayback() {
+    // The stacked mobile panel can be much taller than the artwork itself.
+    const target = desktop.matches ? panels : controls[active].art;
+    if (target === playbackTarget) return;
+    mediaObserver.disconnect();
+    playbackTarget = target;
+    panelInView = false;
+    mediaObserver.observe(target);
+  }
   const selectorObserver = new IntersectionObserver(([entry]) => {
     selectors.toggleAttribute('data-in-view', entry.isIntersecting);
   });
@@ -192,6 +199,7 @@
     clearMobileTransition();
     updateOrientation();
     observeMobileCards();
+    observePlayback();
     syncPlayback();
   });
   motion.addEventListener('change', () => {
@@ -248,6 +256,7 @@
           animateMobileSelection(controls[previous], controls[index]);
         }
       }
+      observePlayback();
       syncPlayback();
     }
     if (moveFocus) controls[index].tab.focus({ preventScroll: !desktop.matches });
@@ -305,7 +314,6 @@
   select(0);
   explorer.hidden = false;
   section.classList.add('services-enhanced');
-  mediaObserver.observe(panels);
   observeMobileCards();
 })();
 
