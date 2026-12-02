@@ -315,10 +315,22 @@
     inView = entry.isIntersecting && entry.intersectionRatio > 0;
     updateMotion();
   }).observe(section);
-  desktop.addEventListener('change', () => { resize(); updateMotion(); });
-  reduced.addEventListener('change', updateMotion);
+  const railObserver = new IntersectionObserver(([entry]) => {
+    stageList.toggleAttribute('data-rail-in-view', entry.isIntersecting);
+  });
+  function observeMobileRail() {
+    if (desktop.matches || reduced.matches) {
+      railObserver.disconnect();
+      stageList.removeAttribute('data-rail-in-view');
+    } else {
+      railObserver.observe(stageList);
+    }
+  }
+  desktop.addEventListener('change', () => { resize(); updateMotion(); observeMobileRail(); });
+  reduced.addEventListener('change', () => { updateMotion(); observeMobileRail(); });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', updateMotion);
   resize();
+  observeMobileRail();
 })();
 
