@@ -1,122 +1,132 @@
-const menu=document.querySelector('.menu'),nav=document.querySelector('#navlinks');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!open));nav.classList.toggle('open',!open)});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{menu.setAttribute('aria-expanded','false');nav.classList.remove('open')}));document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button))});document.querySelectorAll('.project').forEach(p=>p.hidden=button.dataset.filter!=='all'&&p.dataset.category!==button.dataset.filter)}));document.querySelector('#contactButton').addEventListener('click',()=>{document.querySelector('#contactNote').hidden=false});
+const menu = document.querySelector('.menu');
+const navPanel = document.querySelector('#nav-panel');
+
+function setMenuOpen(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  navPanel.classList.toggle('open', open);
+}
+
+menu.addEventListener('click', () => setMenuOpen(menu.getAttribute('aria-expanded') !== 'true'));
+navPanel.addEventListener('click', event => {
+  if (event.target.closest('a')) setMenuOpen(false);
+});
+navPanel.parentElement.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || menu.getAttribute('aria-expanded') !== 'true' ||
+    getComputedStyle(menu).display === 'none') return;
+  setMenuOpen(false);
+  menu.focus();
+});
+
+const navigationGroups = [
+  ['top', 'top'],
+  ['work', 'work'],
+  ['about', 'process'],
+  ['contact', 'contact']
+].map(([linkTarget, firstSection]) => ({
+  link: navPanel.querySelector(`nav a[href="#${linkTarget}"]`),
+  start: document.getElementById(firstSection)
+}));
+let currentGroup = 0;
+let navigationFrame = 0;
+
+function updateCurrentNavigation() {
+  navigationFrame = 0;
+  const readingLine = window.innerHeight * .3;
+  let index = navigationGroups.length - 1;
+  // Hold the current group until the boundary has clearly passed on an upward scroll.
+  while (index > 0 && navigationGroups[index].start.getBoundingClientRect().top >
+    readingLine + (index <= currentGroup ? 12 : 0)) {
+    index--;
+  }
+  if (index === currentGroup) return;
+  navigationGroups[currentGroup].link.removeAttribute('aria-current');
+  navigationGroups[index].link.setAttribute('aria-current', 'location');
+  currentGroup = index;
+}
+
+function queueNavigationUpdate() {
+  if (!navigationFrame) navigationFrame = requestAnimationFrame(updateCurrentNavigation);
+}
+
+window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
+window.addEventListener('resize', queueNavigationUpdate);
+window.addEventListener('pageshow', queueNavigationUpdate);
+new ResizeObserver(queueNavigationUpdate).observe(document.querySelector('main'));
+queueNavigationUpdate();
+
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button))});document.querySelectorAll('.project').forEach(p=>p.hidden=button.dataset.filter!=='all'&&p.dataset.category!==button.dataset.filter)}));
 
 const heroVideo = document.querySelector('#hero-video');
-const heroPoster = document.querySelector('.hero-poster');
-const heroMotionButton = document.querySelector('.hero-motion');
+const heroMedia = heroVideo.parentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const heroSources = [heroVideo.dataset.src, heroVideo.dataset.fallback];
 const heroStartupTimeoutMs = 5000;
 let heroInView = false;
-let heroPlaybackIntent = 'auto';
-let heroSourceIndex = 0;
+let heroPlaybackUnavailable = false;
 let heroStartupTimer;
 
-function updateHeroMotionControl(playing) {
-  heroMotionButton.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
-  heroMotionButton.toggleAttribute('data-playing', playing);
+// Gate autoplay on viewport visibility and the visitor's motion preference.
+heroVideo.autoplay = false;
+
+function clearHeroStartupTimer() {
+  clearTimeout(heroStartupTimer);
+  heroStartupTimer = undefined;
 }
 
 function showHeroPoster() {
-  heroVideo.hidden = true;
-  heroPoster.hidden = false;
-  updateHeroMotionControl(false);
-}
-
-function resetHeroVideo() {
-  clearTimeout(heroStartupTimer);
+  heroMedia.removeAttribute('data-playing');
+  clearHeroStartupTimer();
   heroVideo.pause();
   if (heroVideo.hasAttribute('src')) {
     heroVideo.removeAttribute('src');
     heroVideo.load();
   }
+}
+
+function handleHeroPlaybackFailure() {
+  heroPlaybackUnavailable = true;
   showHeroPoster();
 }
 
-function tryNextHeroSource() {
-  heroSourceIndex++;
-  resetHeroVideo();
-  if (heroSourceIndex === heroSources.length) {
-    heroMotionButton.hidden = true;
-    return;
-  }
-  updateHeroPlayback();
-}
-
 function updateHeroPlayback() {
-  const canPlayHere = heroInView && !document.hidden;
-  if (!canPlayHere && heroPlaybackIntent === 'requested') {
-    heroPlaybackIntent = 'auto';
-  }
-
-  const motionAllowed = heroPlaybackIntent === 'requested' ||
-    (heroPlaybackIntent === 'auto' && !reducedMotion.matches);
-  if (!canPlayHere || !motionAllowed) {
-    clearTimeout(heroStartupTimer);
-    heroVideo.pause();
-    if (reducedMotion.matches) showHeroPoster();
+  if (reducedMotion.matches) {
+    showHeroPoster();
     return;
   }
 
-  const source = heroSources[heroSourceIndex];
-  if (!source || heroVideo.error || !heroVideo.paused) return;
+  if (!heroInView || document.hidden) {
+    clearHeroStartupTimer();
+    heroVideo.pause();
+    return;
+  }
+
+  if (heroPlaybackUnavailable || !heroVideo.paused) return;
+  if (heroStartupTimer === undefined) {
+    heroStartupTimer = setTimeout(handleHeroPlaybackFailure, heroStartupTimeoutMs);
+  }
   if (!heroVideo.hasAttribute('src')) {
-    heroVideo.src = source;
+    heroVideo.src = heroVideo.dataset.src;
   }
-  if (heroVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-    // A browser can accept a source but stall before it decodes the first frame.
-    heroStartupTimer = setTimeout(tryNextHeroSource, heroStartupTimeoutMs);
-  }
+
   heroVideo.play().catch(error => {
-    if (error.name === 'AbortError' || source !== heroSources[heroSourceIndex]) return;
-    if (error.name === 'NotSupportedError') {
-      tryNextHeroSource();
-      return;
+    if (error.name !== 'AbortError' && heroVideo.hasAttribute('src')) {
+      handleHeroPlaybackFailure();
     }
-    clearTimeout(heroStartupTimer);
-    heroPlaybackIntent = 'blocked';
-    showHeroPoster();
   });
 }
 
 heroVideo.addEventListener('playing', () => {
-  clearTimeout(heroStartupTimer);
-  if (heroVideo.paused) return;
-  heroPoster.hidden = true;
-  heroVideo.hidden = false;
+  if (heroVideo.paused || heroVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !heroVideo.videoWidth) return;
+  clearHeroStartupTimer();
+  heroMedia.setAttribute('data-playing', '');
 });
-
-heroVideo.addEventListener('play', () => {
-  updateHeroMotionControl(true);
-});
-
-heroVideo.addEventListener('pause', () => {
-  updateHeroMotionControl(false);
-});
-
 heroVideo.addEventListener('error', () => {
-  if (heroVideo.error) tryNextHeroSource();
+  if (heroVideo.error && heroVideo.hasAttribute('src')) handleHeroPlaybackFailure();
 });
-
-heroMotionButton.addEventListener('click', () => {
-  if (heroVideo.paused) {
-    heroPlaybackIntent = reducedMotion.matches ? 'requested' : 'auto';
-  } else {
-    heroPlaybackIntent = 'paused';
-  }
-  updateHeroPlayback();
-});
-
-reducedMotion.addEventListener('change', () => {
-  if (heroPlaybackIntent === 'requested') heroPlaybackIntent = 'auto';
-  if (reducedMotion.matches) resetHeroVideo();
-  updateHeroPlayback();
-});
-
+reducedMotion.addEventListener('change', updateHeroPlayback);
 document.addEventListener('visibilitychange', updateHeroPlayback);
 
 const heroObserver = new IntersectionObserver(([entry]) => {
   heroInView = entry.isIntersecting;
   updateHeroPlayback();
 });
-heroObserver.observe(document.querySelector('.hero-media'));
-heroMotionButton.hidden = false;
+heroObserver.observe(heroMedia);
