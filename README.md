@@ -133,7 +133,9 @@ The service records in `index.html` reference the video and poster under `assets
 
 Only the selected animation gets a video element and media request. Switching services releases the previous video. Playback pauses when the desktop panel or the mobile artwork leaves the viewport, or when the tab becomes hidden. The Services heading has one motion control for the section. Pausing replaces the active video with its poster and keeps motion disabled across service selections for the current page session. Reduced motion shows posters and leaves video unloaded until the visitor chooses Play service motion.
 
-Chrome decoded and looped all four original clips in mobile viewport tests at 390 and 430 CSS px. Windows WebKit displayed the WebP posters when native playback produced no decoded frames. Physical Safari playback remains unverified. The four source videos total 20,834,603 bytes and are requested individually on demand.
+The mobile showcase uses two reusable video slots and holds one decoded frame during a handoff. Only the selected slot plays. The previous slot stays paused so a visitor can return to its buffered opening. The player reveals the incoming video after its opening frame is ready. A selection or visibility change cancels the pending playback attempt. The progress watchdog allows one recovery reload before showing the poster and offering Retry. Inactive videos are never preloaded, and the original media URLs remain cacheable.
+
+The original WebM clips remain the first choice. Windows WebKit reported VP9 support but did not render frames, while H.264 did. The mobile player can try the corresponding `-compat.mp4` file after a startup failure and remembers that format once it renders a frame. The compatibility files retain all 540 frames at 640 × 480 and 30 fps, with no audio. Neither format is preloaded for inactive services. Desktop continues using the originals. Physical Safari playback remains unverified.
 
 ## W4.5.1 Behind the Studio
 

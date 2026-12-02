@@ -8,6 +8,7 @@
     id: record.dataset.service,
     illustration: record.dataset.illustration,
     video: record.dataset.video,
+    compatibilityVideo: record.dataset.compatibilityVideo,
     poster: record.dataset.poster,
     number: record.querySelector('summary span').textContent,
     title: record.querySelector('summary h3').textContent,
@@ -71,6 +72,10 @@
   let player;
   let pendingSelection = 0;
   let mobileTransition;
+  let mobilePlayer;
+  let mobileSpare;
+  let mobileHold;
+  let preferMobileCompatibility = false;
 
   function updateOrientation() {
     selectors.setAttribute('aria-orientation', desktop.matches ? 'vertical' : 'horizontal');
@@ -120,9 +125,7 @@
     return poster;
   }
 
-  function createPlayer() {
-    const { media } = controls[active];
-    const service = services[active];
+  function makeVideo() {
     const video = document.createElement('video');
     video.width = 640;
     video.height = 480;
@@ -131,8 +134,15 @@
     video.loop = true;
     video.playsInline = true;
     video.preload = 'none';
-    video.poster = service.poster;
     video.setAttribute('aria-hidden', 'true');
+    return video;
+  }
+
+  function createPlayer() {
+    const { media } = controls[active];
+    const service = services[active];
+    const video = makeVideo();
+    video.poster = service.poster;
     const state = { video, media, pending: false, attempt: 0, timer: undefined };
     player = state;
     video.addEventListener('error', () => usePoster(state));
@@ -159,8 +169,169 @@
     });
   }
 
+  function stopMobileAttempt(state) {
+    state.attempt?.abort();
+    state.attempt = undefined;
+    state.video.pause();
+  }
+
+  function clearMobileSource(state) {
+    stopMobileAttempt(state);
+    state.video.removeAttribute('src');
+    state.video.load();
+    if (state.media) delete state.media.dataset.mobileFrameReady;
+  }
+
+  function freezeMobileFrame(state) {
+    if (!state.media.hasAttribute('data-mobile-frame-ready') || state.video.readyState < 2) return;
+    const context = state.hold.getContext('2d');
+    if (!context) return;
+    try {
+      context.drawImage(state.video, 0, 0, state.hold.width, state.hold.height);
+    } catch {
+      return;
+    }
+    state.hold.hidden = false;
+  }
+
+  function releaseMobilePlayer() {
+    for (const state of [mobilePlayer, mobileSpare]) {
+      if (!state?.media) continue;
+      clearMobileSource(state);
+      state.video.remove();
+      state.media = undefined;
+    }
+    if (mobileHold) {
+      mobileHold.remove();
+      mobileHold.hidden = true;
+    }
+  }
+
+  function prepareMobilePlayer() {
+    const media = controls[active].media;
+    if (mobilePlayer?.media === media) return mobilePlayer;
+    if (!mobileHold) {
+      mobileHold = document.createElement('canvas');
+      mobileHold.width = 640;
+      mobileHold.height = 480;
+      mobileHold.hidden = true;
+      mobileHold.setAttribute('aria-hidden', 'true');
+    }
+    const outgoing = mobilePlayer;
+    const incoming = mobileSpare ?? { video: makeVideo(), hold: mobileHold };
+    if (outgoing?.media) {
+      freezeMobileFrame(outgoing);
+      if (outgoing.media.hasAttribute('data-mobile-frame-ready')) {
+        stopMobileAttempt(outgoing);
+        delete outgoing.media.dataset.mobileFrameReady;
+      } else {
+        clearMobileSource(outgoing);
+      }
+      outgoing.video.remove();
+    }
+    const reuse = incoming.media === media && incoming.video.hasAttribute('src');
+    if (reuse) {
+      incoming.video.currentTime = 0;
+    } else {
+      if (incoming.media) clearMobileSource(incoming);
+      incoming.compatibility = preferMobileCompatibility ||
+        !incoming.video.canPlayType('video/webm; codecs="vp9"');
+    }
+    incoming.media = media;
+    incoming.retried = false;
+    media.append(mobileHold, incoming.video);
+    mobileSpare = outgoing;
+    mobilePlayer = incoming;
+    return mobilePlayer;
+  }
+
+  function playMobile(state) {
+    if (state.attempt) return;
+    const { video, media } = state;
+    const attempt = new AbortController();
+    const { signal } = attempt;
+    state.attempt = attempt;
+    let watchdog;
+    let frameCallback;
+    let lastTime = -1;
+    const current = () => !signal.aborted && state.attempt === attempt && media === controls[active].media;
+
+    function failed(error) {
+      if (!current()) return;
+      const hadFrame = media.hasAttribute('data-mobile-frame-ready');
+      freezeMobileFrame(state);
+      clearMobileSource(state);
+      if (!state.retried && error?.name !== 'NotAllowedError') {
+        state.retried = true;
+        if (!hadFrame && !state.compatibility && video.canPlayType('video/mp4; codecs="avc1.64001f"')) {
+          state.compatibility = true;
+        }
+        syncPlayback();
+      } else {
+        blocked = true;
+        syncPlayback();
+      }
+    }
+
+    function watchProgress() {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(failed, 6500);
+    }
+
+    function revealFrame() {
+      if (!current() || video.seeking || video.readyState < 2 || video.paused) return false;
+      media.dataset.mobileFrameReady = '';
+      if (state.compatibility) preferMobileCompatibility = true;
+      watchProgress();
+      return true;
+    }
+
+    function framePresented() {
+      if (current() && !revealFrame()) frameCallback = video.requestVideoFrameCallback(framePresented);
+    }
+
+    signal.addEventListener('abort', () => {
+      clearTimeout(watchdog);
+      if (frameCallback !== undefined) video.cancelVideoFrameCallback(frameCallback);
+    }, { once: true });
+    video.addEventListener('error', () => failed(video.error), { signal });
+    video.addEventListener('timeupdate', () => {
+      if (!current() || video.seeking || video.readyState < 2 || video.currentTime === lastTime) return;
+      lastTime = video.currentTime;
+      if (media.hasAttribute('data-mobile-frame-ready')) watchProgress();
+      else if (!video.requestVideoFrameCallback && lastTime > 0) revealFrame();
+    }, { signal });
+    if (!video.hasAttribute('src')) {
+      const service = services[active];
+      video.src = state.compatibility ? service.compatibilityVideo : service.video;
+    }
+    if (video.requestVideoFrameCallback && !media.hasAttribute('data-mobile-frame-ready')) {
+      frameCallback = video.requestVideoFrameCallback(framePresented);
+    }
+    watchProgress();
+    video.play().catch(failed);
+  }
+
+  function syncMobilePlayback() {
+    const wantsVideo = motionEnabled() && !blocked;
+    panels.toggleAttribute('data-mobile-playback', wantsVideo);
+    if (!wantsVideo) {
+      loadPoster();
+      releaseMobilePlayer();
+      return;
+    }
+    const state = prepareMobilePlayer();
+    if (panelInView && !document.hidden) playMobile(state);
+    else stopMobileAttempt(state);
+  }
+
   function syncPlayback() {
     if (active < 0) return;
+    if (!desktop.matches) {
+      syncMobilePlayback();
+      updateControl();
+      return;
+    }
     loadPoster();
     if (!motionEnabled()) {
       removeVideo();
@@ -175,7 +346,6 @@
   const mediaObserver = new IntersectionObserver(([entry]) => {
     if (entry.target !== playbackTarget) return;
     panelInView = entry.isIntersecting && entry.intersectionRatio > 0;
-    if (panelInView && !desktop.matches) controls.forEach((_, i) => loadPoster(i));
     syncPlayback();
   });
   function observePlayback() {
@@ -197,6 +367,10 @@
   desktop.addEventListener('change', () => {
     pendingSelection++;
     clearMobileTransition();
+    removeVideo();
+    releaseMobilePlayer();
+    panels.removeAttribute('data-mobile-playback');
+    blocked = false;
     updateOrientation();
     observeMobileCards();
     observePlayback();
@@ -210,26 +384,8 @@
   document.addEventListener('visibilitychange', syncPlayback);
 
   function clearMobileTransition() {
-    if (!mobileTransition) return;
-    const { outgoing, animations } = mobileTransition;
+    mobileTransition?.cancel();
     mobileTransition = undefined;
-    delete outgoing.panel.dataset.leavingArt;
-    animations.forEach(animation => animation.cancel());
-  }
-
-  function animateMobileSelection(outgoing, incoming) {
-    outgoing.panel.dataset.leavingArt = '';
-    const timing = { duration: 280, easing: 'ease-out', fill: 'both' };
-    const animations = [
-      outgoing.art.animate({ opacity: [1, 0] }, timing),
-      incoming.art.animate({ opacity: [0, 1] }, timing),
-      incoming.info.animate({ opacity: [.3, 1], transform: ['translateY(6px)', 'none'] }, timing)
-    ];
-    const transition = { outgoing, animations };
-    mobileTransition = transition;
-    animations[0].addEventListener('finish', () => {
-      if (mobileTransition === transition) clearMobileTransition();
-    }, { once: true });
   }
 
   function select(index, moveFocus = false) {
@@ -253,7 +409,10 @@
             duration: 190, easing: 'ease-out',
           });
         } else {
-          animateMobileSelection(controls[previous], controls[index]);
+          mobileTransition = controls[index].info.animate(
+            { opacity: [.3, 1], transform: ['translateY(6px)', 'none'] },
+            { duration: 280, easing: 'ease-out' }
+          );
         }
       }
       observePlayback();
@@ -264,7 +423,7 @@
 
   function requestSelection(index, moveFocus = false) {
     const request = ++pendingSelection;
-    if (desktop.matches || index === active) {
+    if (desktop.matches || index === active || motionEnabled()) {
       select(index, moveFocus);
       return;
     }

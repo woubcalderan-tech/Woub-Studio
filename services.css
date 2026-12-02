@@ -328,7 +328,7 @@
     aspect-ratio: 1.68;
     overflow: clip;
   }
-  #services .services-media :is(img, video) {
+  #services .services-media :is(img, video, canvas) {
     position: absolute;
     inset: 50% auto auto 50%;
     width: 108%;
@@ -340,8 +340,9 @@
     transition: opacity 170ms ease;
   }
   #services .services-media video { opacity: 0; }
-  #services .services-media[data-video-ready] video { opacity: 1; }
-  #services .services-media[data-video-ready] img { opacity: 0; }
+  #services .services-panels[data-mobile-playback] .services-media img { visibility: hidden; }
+  #services .services-media[data-mobile-frame-ready] video { opacity: 1; }
+  #services .services-media[data-mobile-frame-ready] canvas { opacity: 0; }
   #services .services-info,
   #services .services-info .service-content { display: flex; flex: 1; flex-direction: column; }
   #services .services-info { padding: 0 var(--service-gutter) var(--service-gutter); }
@@ -427,7 +428,7 @@
 @media (prefers-reduced-motion: reduce) {
   #services .services-tab,
   #services .services-arrow,
-  #services .services-media :is(img, video) { transition: none; }
+  #services .services-media :is(img, video, canvas) { transition: none; }
 }
 
 @media (width < 1024px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -459,14 +460,6 @@
   #services .services-selectors:not([data-in-view]) .services-tab[aria-selected="true"]::before,
   #services .services-selectors:not([data-in-view]) .services-tab[aria-selected="true"]::after {
     animation-play-state: paused;
-  }
-}
-
-@media (width < 1024px) {
-  #services .services-panel[data-leaving-art] .services-art {
-    z-index: 1;
-    visibility: visible;
-    pointer-events: none;
   }
 }
 
