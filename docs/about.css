@@ -42,7 +42,9 @@
   border-top: 1px solid var(--studio-gold);
 }
 
-.studio-about-copy { max-width: 780px; }
+.studio-about-overview,
+.studio-about-details { max-width: 780px; }
+.studio-about-details { display: flow-root; }
 .studio-about-label {
   display: inline-block;
   color: var(--studio-gold);
@@ -143,8 +145,18 @@
     min-height: 100vh;
     min-height: 100svh;
   }
-  .studio-about-inner { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .studio-founder { width: min(100%, clamp(335px, 66svh, 570px)); }
+  .studio-about-inner {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    /* Center the two copy blocks as a unit beside the independently centered portrait. */
+    grid-template-rows: 1fr auto auto 1fr;
+    row-gap: 0;
+  }
+  .studio-founder {
+    grid-area: 1 / 1 / -1 / 2;
+    width: min(100%, clamp(335px, 66svh, 570px));
+  }
+  .studio-about-overview { grid-area: 2 / 2; }
+  .studio-about-details { grid-area: 3 / 2; }
 
   .studio-about::before,
   .studio-about::after {
@@ -169,6 +181,11 @@
     border-color: #d1d1d14d;
     mask-image: linear-gradient(270deg, #000, transparent 85%);
   }
+}
+@media (width < 1024px) {
+  .studio-about-inner { row-gap: clamp(26px, 8vw, 42px); }
+  .studio-founder { margin-inline: 0; }
+  .studio-principles { margin-block-start: 0; }
 }
 @media (max-width: 560px) {
   .studio-principles { grid-template-columns: minmax(0, 1fr); }

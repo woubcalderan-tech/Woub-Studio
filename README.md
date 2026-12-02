@@ -139,7 +139,7 @@ Chrome decoded and looped all four original clips in mobile viewport tests at 39
 
 The About section follows `design-references/w4-about-desktop-approved.png`. It uses the supplied founder portrait, the site's sans-serif heading and approved metallic CTA, and restrained static corner accents. The founder caption displays “Founder & Web Developer.” Add an approved public name in the figure caption when one is available.
 
-From 1024 CSS px, About uses approximate 40/60 portrait-to-copy columns and fills at least one viewport. The section can grow when its content needs more room. Below 1024 px, the portrait and copy stack. The principles use two columns above 560 px and one below. Final mobile visual review is pending.
+From 1024 CSS px, About uses approximate 40/60 portrait-to-copy columns and fills at least one viewport. The section can grow when its content needs more room. Below 1024 px, the introduction and both paragraphs lead into the portrait and its caption, followed by the principles and CTA. The principles use two columns above 560 px and one below.
 
 The four studio principles are Thoughtful Design, Custom Development, Direct Collaboration, and Quality-Focused Delivery. The CTA links to the existing Contact section. About is static HTML and CSS and remains readable and navigable without JavaScript. The only transition is on the CTA and is disabled for reduced motion.
 
